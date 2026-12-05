@@ -42,7 +42,7 @@ export default function Footer() {
             </div>
         </div>
         <div className="border-t border-white/10 px-6 py-5 text-center text-[10px] tracking-widest text-white/40">
-            © {new Date().getFullYear()} THE RAJBARI KOLKATA. ALL RIGHTS RESERVED. · CONCEPT DEMO
+            © {new Date().getFullYear()} THE RAJBARI KOLKATA. ALL RIGHTS RESERVED.
         </div>
     </footer>
 }

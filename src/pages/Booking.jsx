@@ -123,6 +123,23 @@ export default function Booking() {
 
   // Booking submission
   const submit = async (data) => {
+    // Login required for every live reservation
+    if (!user) {
+      const returnTo =
+        `/booking?room=${encodeURIComponent(activeRoomId)}` +
+        `&checkIn=${encodeURIComponent(checkIn)}` +
+        `&checkOut=${encodeURIComponent(checkOut)}`;
+
+      toast.error('Please sign in to continue.');
+
+      navigate(
+        `/login?redirect=${encodeURIComponent(returnTo)}`
+      );
+      return;
+    }
+
+    // Keep your existing booking code below this point.
+
     if (!room) {
       toast.error('Please select a room.');
       return;
@@ -160,11 +177,7 @@ export default function Booking() {
         name: data.name
       });
 
-      toast.success(
-        result.demo
-          ? 'Demo booking created'
-          : 'Reservation received'
-      );
+      toast.success('Reservation request received');
 
     } catch (error) {
       toast.error(
@@ -245,22 +258,14 @@ export default function Booking() {
                 </div>
 
                 <p className="eyebrow mt-6 text-gold">
-                  {done.demo
-                    ? 'DEMO BOOKING'
-                    : 'RESERVATION RECEIVED'}
+                  RESERVATION REQUEST RECEIVED
                 </p>
 
-                <h2 className="mt-4 font-display text-4xl text-[#292820]">
-                  Thank you, {done.name}.
-                </h2>
-
                 <p className="mt-4 text-sm leading-7 text-stone-600">
-                  Your reference is{' '}
-                  <strong>{done.id}</strong>.{' '}
-
-                  {done.demo
-                    ? 'This demo booking is saved only in this browser. No real room has been reserved and no payment has been taken.'
-                    : 'Your reservation request has been recorded.'}
+                  Your reference is <strong>{done.id}</strong>.
+                  Your current booking status is{' '}
+                  <strong>{done.status || 'pending'}</strong>.
+                  You can check the latest update in My Account.
                 </p>
 
                 <button
@@ -522,12 +527,6 @@ export default function Booking() {
                         ? 'Processing…'
                         : 'Continue with reservation'}
                     </button>
-
-                    {!user && (
-                      <p className="mt-4 text-center text-xs text-stone-400">
-                        Demo mode: this booking is stored in this browser only.
-                      </p>
-                    )}
                   </div>
 
                 </form>

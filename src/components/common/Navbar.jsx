@@ -20,12 +20,12 @@ const links = [
 export default function Navbar() {
   const [open, setOpen] = useState(false);
 
-  const { user, demoAdmin, logout } = useAuth();
+  const { user, role, logout } = useAuth();
 
   const navigate = useNavigate();
 
-  const isLoggedIn = Boolean(user || demoAdmin);
-  const accountPath = demoAdmin ? '/admin' : '/dashboard';
+  const isLoggedIn = Boolean(user);
+  const accountPath = role === 'admin' ? '/admin' : '/dashboard';
 
   // Close mobile menu
   const closeMenu = () => {

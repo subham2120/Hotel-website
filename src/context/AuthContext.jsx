@@ -1,84 +1,152 @@
+
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
 
 const AuthContext = createContext(null);
-export function AuthProvider(
-    { children }) {
-    const [user, setUser] = useState(null),
-        [role, setRole] = useState('guest'),
-        [loading, setLoading] = useState(true),
-        [demoAdmin, setDemoAdmin] = useState(false);
+
+async function fetchUserRole(userId) {
+    const { data, error } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', userId)
+        .maybeSingle();
+
+    if (error) throw error;
+
+    return data?.role || 'guest';
+}
+
+export function AuthProvider({ children }) {
+    const [user, setUser] = useState(null);
+    const [role, setRole] = useState('guest');
+    const [loading, setLoading] = useState(true);
+
     useEffect(() => {
         if (!isSupabaseConfigured) {
             setLoading(false);
             return;
         }
-        supabase
-            .auth
-            .getUser()
-            .then(
-                async ({ data }) => {
-                    setUser(data.user);
-                    if (data.user) {
-                        const { data: p } = await supabase
-                            .from('profiles')
-                            .select('role')
-                            .eq('id', data.user.id)
-                            .single();
-                        setRole(p?.role || 'guest');
-                    }
+
+        let active = true;
+
+        const syncSession = async (session) => {
+            const currentUser = session?.user || null;
+
+            if (!active) return;
+
+            setUser(currentUser);
+
+            if (!currentUser) {
+                setRole('guest');
+                setLoading(false);
+                return;
+            }
+
+            try {
+                const currentRole = await fetchUserRole(currentUser.id);
+
+                if (active) setRole(currentRole);
+            } catch (error) {
+                console.error('Profile role load failed:', error);
+
+                if (active) setRole('guest');
+            } finally {
+                if (active) setLoading(false);
+            }
+        };
+
+        const {
+            data: { subscription }
+        } = supabase.auth.onAuthStateChange((_event, session) => {
+            // Run profile query after the auth callback completes.
+            Promise.resolve().then(() => syncSession(session));
+        });
+
+        supabase.auth.getSession()
+            .then(({ data, error }) => {
+                if (error) throw error;
+                return syncSession(data.session);
+            })
+            .catch((error) => {
+                console.error('Session restore failed:', error);
+                if (active) {
+                    setUser(null);
+                    setRole('guest');
                     setLoading(false);
-                });
-        const { data: { subscription } } = supabase
-            .auth
-            .onAuthStateChange(async (_event, session) => {
-                setUser(session?.user || null);
-                if (session?.user) {
-                    const { data: p } = await supabase
-                        .from('profiles')
-                        .select('role')
-                        .eq('id', session.user.id)
-                        .single();
-                    setRole(p?.role || 'guest');
-                } else setRole('guest');
+                }
             });
-        return () => subscription
-            .unsubscribe();
+
+        return () => {
+            active = false;
+            subscription.unsubscribe();
+        };
     }, []);
+
     const login = async (email, password) => {
-        if (!isSupabaseConfigured) throw new Error('Live sign-in needs Supabase credentials. Use demo browsing or demo admin mode.');
-        const { data, error } = await supabase
-            .auth
-            .signInWithPassword({ email, password });
+        if (!isSupabaseConfigured) {
+            throw new Error('Live sign-in is currently unavailable.');
+        }
+
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password
+        });
+
         if (error) throw error;
+
+        const currentRole = await fetchUserRole(data.user.id);
+
         setUser(data.user);
+        setRole(currentRole);
+
+        return {
+            user: data.user,
+            role: currentRole
+        };
     };
+
     const register = async (email, password, name) => {
-        if (!isSupabaseConfigured) throw new Error('Registration needs Supabase credentials. Configure Supabase to enable live accounts.');
-        const { error } =
-            await supabase
-                .auth
-                .signUp({
-                    email,
-                    password,
-                    options: { data: { full_name: name } }
-                });
+        if (!isSupabaseConfigured) {
+            throw new Error('Registration is currently unavailable.');
+        }
+
+        const { error } = await supabase.auth.signUp({
+            email: email.trim(),
+            password,
+            options: {
+                data: {
+                    full_name: name.trim()
+                }
+            }
+        });
+
         if (error) throw error;
     };
+
     const logout = async () => {
-        if (isSupabaseConfigured) await supabase
-            .auth
-            .signOut();
+        if (isSupabaseConfigured) {
+            const { error } = await supabase.auth.signOut();
+            if (error) throw error;
+        }
+
         setUser(null);
         setRole('guest');
-        setDemoAdmin(false);
     };
-    return <AuthContext.Provider value=
-        {{
-            user, role, loading, demoAdmin, login, register, logout, enableDemoAdmin: () =>
-                setDemoAdmin(true)
-        }}>{children}
 
-    </AuthContext.Provider>;
+    return (
+        <AuthContext.Provider
+            value={{
+                user,
+                role,
+                loading,
+                login,
+                register,
+                logout
+            }}
+        >
+            {children}
+        </AuthContext.Provider>
+    );
 }
+
 export const useAuth = () => useContext(AuthContext);
