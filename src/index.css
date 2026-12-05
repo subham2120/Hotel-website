@@ -5,6 +5,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ========================================
+   DESIGN TOKENS
+======================================== */
+
 :root {
     font-family: 'Lato', sans-serif;
     color: #29251f;
@@ -12,6 +16,18 @@
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     font-weight: 400;
+
+    /* Subtle handcrafted radius system */
+    --radius-card: 8px;
+    --radius-image: 6px;
+    --radius-button: 5px;
+    --radius-input: 5px;
+    --radius-small: 4px;
+
+    --color-ink: #292820;
+    --color-gold: #9a7041;
+    --color-border: #e5dfd5;
+    --color-paper: #fffdfa;
 }
 
 * {
@@ -29,15 +45,22 @@ body {
     font-family: 'Lato', sans-serif;
 }
 
-/* Global heading font */
-h1, h2, h3, h4, h5, h6,
+/* ========================================
+   TYPOGRAPHY
+======================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
 .font-display,
 .section-title {
     font-family: 'Playfair Display', serif !important;
     font-weight: 500;
 }
 
-/* Form elements */
 button,
 input,
 select,
@@ -50,9 +73,105 @@ button {
     cursor: pointer;
 }
 
-img {
-    display: block;
+/* ========================================
+   IMAGE RADIUS
+======================================== */
+
+img:not([data-no-radius]) {
+    border-radius: var(--radius-image);
 }
+
+/* ========================================
+   GLOBAL CARD STYLING
+======================================== */
+
+.paper-card {
+    background: #fffdfa;
+    border: 1px solid #eee7dc;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    box-shadow: 0 12px 35px rgba(46, 36, 23, .05);
+}
+
+/* Common card elements */
+.room-card,
+.content-card,
+.facility-card {
+    border-radius: var(--radius-card);
+    overflow: hidden;
+}
+
+/* ========================================
+   BUTTONS
+======================================== */
+
+button,
+.btn-primary {
+    border-radius: var(--radius-button);
+}
+
+.btn-primary {
+    background: #292820;
+    color: white;
+    transition: background .2s ease;
+}
+
+.btn-primary:hover {
+    background: #8e693f;
+}
+
+/* ========================================
+   FORM ELEMENTS
+======================================== */
+
+.field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #625b52;
+}
+
+.field-input {
+    display: block;
+    width: 100%;
+    margin-top: 9px;
+    border: 1px solid #e5dfd5;
+    border-radius: var(--radius-input);
+    background: #fff;
+    padding: 13px 12px;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: #29251f;
+    outline: none;
+    transition: border .2s, box-shadow .2s;
+}
+
+.field-input:focus {
+    border-color: #9a7041;
+    box-shadow: 0 0 0 3px rgba(154, 112, 65, .1);
+}
+
+/* Inputs that do not use field-input */
+input,
+select,
+textarea {
+    border-radius: var(--radius-input);
+}
+
+.error-text {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    color: #b42318;
+}
+
+/* ========================================
+   SECTION SPACING
+======================================== */
 
 .section-wrap {
     padding-top: 5.5rem;
@@ -79,48 +198,9 @@ img {
     letter-spacing: .2em;
 }
 
-.field-label {
-    display: block;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: #625b52;
-}
-
-.field-input {
-    display: block;
-    width: 100%;
-    margin-top: 9px;
-    border: 1px solid #e5dfd5;
-    border-radius: 2px;
-    background: #fff;
-    padding: 13px 12px;
-    font-size: 14px;
-    font-weight: 400;
-    letter-spacing: normal;
-    text-transform: none;
-    color: #29251f;
-    outline: none;
-    transition: border .2s, box-shadow .2s;
-}
-
-.field-input:focus {
-    border-color: #9a7041;
-    box-shadow: 0 0 0 3px rgba(154, 112, 65, .1);
-}
-
-.error-text {
-    display: block;
-    margin-top: 5px;
-    font-size: 11px;
-    color: #b42318;
-}
-
-::selection {
-    background: #d9c4a6;
-    color: #29251f;
-}
+/* ========================================
+   COLOURS & UTILITIES
+======================================== */
 
 .bg-cream {
     background: #f6f1e9;
@@ -151,23 +231,20 @@ img {
     background: linear-gradient(90deg, transparent, #c9b18f, transparent);
 }
 
-.paper-card {
-    background: #fffdfa;
-    border: 1px solid #eee7dc;
-    box-shadow: 0 12px 35px rgba(46, 36, 23, .05);
+/* ========================================
+   GENERAL
+======================================== */
+
+::selection {
+    background: #d9c4a6;
+    color: #29251f;
 }
 
-.btn-primary {
-    background: #292820;
-    color: white;
-    transition: background .2s;
-}
+/* ========================================
+   RESPONSIVE
+======================================== */
 
-.btn-primary:hover {
-    background: #8e693f;
-}
-
-@media(max-width:640px) {
+@media (max-width: 640px) {
     .section-wrap {
         padding-top: 4rem;
         padding-bottom: 4rem;

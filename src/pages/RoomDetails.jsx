@@ -56,6 +56,12 @@ export default function RoomDetails() {
     );
   };
 
+  // Only show bathroom highlight when listed in room features
+  const bathroomFeature = (room.features || []).find((feature) => {
+    const value = feature.toLowerCase();
+    return value.includes('bath') || value.includes('shower');
+  });
+
   const roomHighlights = [
     {
       icon: BedDouble,
@@ -72,11 +78,13 @@ export default function RoomDetails() {
       label: room.size,
       title: 'Room size'
     },
-    {
-      icon: Bath,
-      label: 'Private bathroom',
-      title: 'Bathroom'
-    }
+    ...(bathroomFeature
+      ? [{
+          icon: Bath,
+          label: bathroomFeature,
+          title: 'Bathroom'
+        }]
+      : [])
   ];
 
   const getFeatureIcon = (feature) => {
@@ -94,9 +102,7 @@ export default function RoomDetails() {
       value.includes('lounge')
     ) return Armchair;
 
-    if (
-      value.includes('wifi')
-    ) return Wifi;
+    if (value.includes('wifi')) return Wifi;
 
     if (
       value.includes('coffee') ||
@@ -123,10 +129,12 @@ export default function RoomDetails() {
         <div className="mx-auto max-w-6xl px-6">
 
           {/* IMAGE SLIDER */}
-
           <div className="mb-16">
 
-            <div className="group relative overflow-hidden bg-[#292820]">
+            <div className="
+              group relative overflow-hidden
+              rounded-md bg-[#292820]
+            ">
 
               {totalImages > 0 ? (
                 <img
@@ -134,15 +142,21 @@ export default function RoomDetails() {
                   alt={`${room.name} - Image ${activeImage + 1}`}
                   className="
                     h-[300px] w-full object-cover
+                    transition duration-500
+                    group-hover:scale-[1.01]
                     sm:h-[430px] md:h-[540px]
                   "
                 />
               ) : (
-                <div className="flex h-[300px] items-center justify-center text-sm text-white sm:h-[430px]">
+                <div className="
+                  flex h-[300px] items-center justify-center
+                  text-sm text-white sm:h-[430px]
+                ">
                   Room images coming soon
                 </div>
               )}
 
+              {/* SLIDER CONTROLS */}
               {totalImages > 1 && (
                 <>
                   <button
@@ -153,9 +167,14 @@ export default function RoomDetails() {
                       absolute left-4 top-1/2
                       flex h-10 w-10 -translate-y-1/2
                       items-center justify-center
-                      rounded-full bg-white/90
+                      rounded-[5px] bg-white/90
                       text-[#292820]
-                      transition hover:bg-white
+                      shadow-sm
+                      transition duration-200
+                      hover:bg-white hover:scale-105
+                      focus-visible:outline-none
+                      focus-visible:ring-2
+                      focus-visible:ring-[#b18a5a]
                     "
                   >
                     <ChevronLeft size={21} />
@@ -169,9 +188,14 @@ export default function RoomDetails() {
                       absolute right-4 top-1/2
                       flex h-10 w-10 -translate-y-1/2
                       items-center justify-center
-                      rounded-full bg-white/90
+                      rounded-[5px] bg-white/90
                       text-[#292820]
-                      transition hover:bg-white
+                      shadow-sm
+                      transition duration-200
+                      hover:bg-white hover:scale-105
+                      focus-visible:outline-none
+                      focus-visible:ring-2
+                      focus-visible:ring-[#b18a5a]
                     "
                   >
                     <ChevronRight size={21} />
@@ -179,19 +203,23 @@ export default function RoomDetails() {
                 </>
               )}
 
+              {/* IMAGE COUNTER */}
               {totalImages > 0 && (
-                <span className="
-                  absolute bottom-4 right-4
-                  bg-[#292820]/80 px-4 py-2
-                  text-xs tracking-widest text-white
-                ">
+                <span
+                  aria-live="polite"
+                  className="
+                    absolute bottom-4 right-4
+                    rounded-sm bg-[#292820]/80
+                    px-4 py-2
+                    text-xs tracking-widest text-white
+                  "
+                >
                   {activeImage + 1} / {totalImages}
                 </span>
               )}
             </div>
 
             {/* THUMBNAILS */}
-
             {totalImages > 1 && (
               <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
                 {roomImages.map((image, index) => (
@@ -202,11 +230,14 @@ export default function RoomDetails() {
                     aria-label={`View image ${index + 1}`}
                     aria-pressed={activeImage === index}
                     className={`
-                      shrink-0 overflow-hidden border-2
-                      transition
+                      shrink-0 overflow-hidden rounded-sm
+                      border-2 transition duration-200
+                      focus-visible:outline-none
+                      focus-visible:ring-2
+                      focus-visible:ring-[#b18a5a]
                       ${
                         activeImage === index
-                          ? 'border-[#b18a5a]'
+                          ? 'border-[#b18a5a] opacity-100'
                           : 'border-transparent opacity-60 hover:opacity-100'
                       }
                     `}
@@ -214,7 +245,12 @@ export default function RoomDetails() {
                     <img
                       src={image}
                       alt={`${room.name} thumbnail ${index + 1}`}
-                      className="h-16 w-24 object-cover sm:h-20 sm:w-32"
+                      className="
+                        h-16 w-24 object-cover
+                        transition duration-300
+                        hover:scale-105
+                        sm:h-20 sm:w-32
+                      "
                     />
                   </button>
                 ))}
@@ -223,7 +259,6 @@ export default function RoomDetails() {
           </div>
 
           {/* ROOM OVERVIEW */}
-
           <div className="grid gap-12 md:grid-cols-[1.5fr_1fr]">
 
             <div>
@@ -241,9 +276,10 @@ export default function RoomDetails() {
               </p>
 
               {/* ROOM HIGHLIGHTS */}
-
-              <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
-
+              <div className="
+                mt-10 grid grid-cols-2 gap-4
+                sm:grid-cols-4
+              ">
                 {roomHighlights.map((item) => {
                   const Icon = item.icon;
 
@@ -251,8 +287,12 @@ export default function RoomDetails() {
                     <div
                       key={item.title}
                       className="
-                        border border-[#e8dfd2]
+                        rounded-md border border-[#e8dfd2]
                         bg-white p-4
+                        transition duration-200
+                        hover:-translate-y-1
+                        hover:border-[#c7aa82]
+                        hover:shadow-[0_5px_16px_rgba(46,36,23,0.06)]
                       "
                     >
                       <Icon
@@ -271,11 +311,9 @@ export default function RoomDetails() {
                     </div>
                   );
                 })}
-
               </div>
 
               {/* ROOM FACILITIES */}
-
               <div className="mt-14 border-t border-[#e8dfd2] pt-9">
 
                 <p className="eyebrow text-[#a17b4f]">
@@ -294,7 +332,12 @@ export default function RoomDetails() {
                     return (
                       <div
                         key={feature}
-                        className="flex items-center gap-3 text-sm text-stone-600"
+                        className="
+                          flex items-center gap-3
+                          text-sm text-stone-600
+                          transition-colors duration-200
+                          hover:text-[#a17b4f]
+                        "
                       >
                         <Icon
                           size={17}
@@ -311,7 +354,6 @@ export default function RoomDetails() {
               </div>
 
               {/* ADDITIONAL ROOM INFORMATION */}
-
               <div className="mt-14 border-t border-[#e8dfd2] pt-9">
 
                 <p className="eyebrow text-[#a17b4f]">
@@ -334,8 +376,13 @@ export default function RoomDetails() {
             </div>
 
             {/* BOOKING CARD */}
-
-            <aside className="h-fit border border-[#e8dfd2] bg-white p-7 md:sticky md:top-24">
+            <aside className="
+              h-fit rounded-md
+              border border-[#e8dfd2]
+              bg-white p-7
+              shadow-[0_4px_18px_rgba(46,36,23,0.04)]
+              md:sticky md:top-24
+            ">
 
               <p className="text-xs uppercase tracking-widest text-stone-400">
                 Starting from
