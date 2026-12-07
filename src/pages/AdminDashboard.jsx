@@ -4,7 +4,7 @@ import {
   LayoutDashboard, BedDouble, CalendarDays, Users, Images,
   MessageSquare, Tags, LogOut, Menu, X, Plus, Pencil,
   Trash2, CheckCircle, XCircle, IndianRupee, Search,
-  ArrowUpRight, Upload, Eye, EyeOff,
+  ArrowUpRight, Upload, Eye, EyeOff, RefreshCw,
   FileText, ImagePlus
 } from 'lucide-react';
 
@@ -694,6 +694,12 @@ export default function AdminDashboard() {
           </div>
 
           <div className="mx-auto max-w-[1500px] p-5 md:p-8 lg:p-10">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <button onClick={loadAll} disabled={busy} className="flex items-center gap-2 border border-stone-300 bg-white px-4 py-2 text-xs">
+                <RefreshCw size={14} className={busy ? 'animate-spin' : ''} /> Refresh data
+              </button>
+            </div>
+
             {activeTab === 'overview' && (
               <div className="space-y-8">
                 <div>
