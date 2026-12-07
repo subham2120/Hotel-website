@@ -80,10 +80,10 @@ export default function RoomDetails() {
     },
     ...(bathroomFeature
       ? [{
-          icon: Bath,
-          label: bathroomFeature,
-          title: 'Bathroom'
-        }]
+        icon: Bath,
+        label: bathroomFeature,
+        title: 'Bathroom'
+      }]
       : [])
   ];
 
@@ -235,10 +235,9 @@ export default function RoomDetails() {
                       focus-visible:outline-none
                       focus-visible:ring-2
                       focus-visible:ring-[#b18a5a]
-                      ${
-                        activeImage === index
-                          ? 'border-[#b18a5a] opacity-100'
-                          : 'border-transparent opacity-60 hover:opacity-100'
+                      ${activeImage === index
+                        ? 'border-[#b18a5a] opacity-100'
+                        : 'border-transparent opacity-60 hover:opacity-100'
                       }
                     `}
                   >
@@ -433,8 +432,7 @@ export default function RoomDetails() {
               <div className="my-7 border-t border-[#e8dfd2]" />
 
               <p className="text-xs leading-6 text-stone-500">
-                Applicable taxes and charges will be shown before
-                confirmation. Rates are illustrative demo prices.
+                Applicable taxes and additional charges, if any, will be shown before confirmation.
               </p>
 
               <Button

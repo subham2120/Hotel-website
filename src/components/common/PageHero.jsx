@@ -15,7 +15,7 @@ export default function PageHero({
       className="
         relative flex min-h-[44vh]
         items-end bg-cover bg-center
-        pt-32
+        pt-24
       "
       style={{
         backgroundImage: `

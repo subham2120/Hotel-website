@@ -239,12 +239,6 @@ export default function Dashboard() {
                       >
                         {status}
                       </span>
-
-                      {booking.demo && (
-                        <span className="rounded-sm bg-[#f5efe6] px-3 py-1 text-[10px] uppercase tracking-widest text-[#9a774f]">
-                          Demo
-                        </span>
-                      )}
                     </div>
 
                     <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">

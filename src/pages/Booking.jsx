@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
@@ -12,6 +12,7 @@ import {
   nightsBetween
 } from '../services/bookingService';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../services/supabase';
 
 export default function Booking() {
   const [params] = useSearchParams();
@@ -49,8 +50,13 @@ export default function Booking() {
     params.get('checkOut') || ''
   );
 
-  const [guests, setGuests] = useState(2);
-  const [roomCount, setRoomCount] = useState(1);
+  const [guests, setGuests] = useState(
+    Math.max(1, Number(params.get('guests')) || 2)
+  );
+
+  const [roomCount, setRoomCount] = useState(
+    Math.max(1, Number(params.get('roomCount')) || 1)
+  );
 
   // Selected room
   const room =
@@ -101,8 +107,83 @@ export default function Booking() {
   const {
     register,
     handleSubmit,
-    formState: { errors }
-  } = useForm();
+    formState: { errors },
+    reset
+  } = useForm({
+    defaultValues: {
+      name: '',
+      email: '',
+      phone: ''
+    }
+  });
+
+  useEffect(() => {
+    if (!user) {
+      reset({
+        name: '',
+        email: '',
+        phone: ''
+      });
+      return;
+    }
+
+    let active = true;
+
+    // Fill available details immediately from Supabase Auth
+    const metadata = user.user_metadata || {};
+
+    reset({
+      name:
+        metadata.full_name ||
+        metadata.name ||
+        '',
+
+      email: user.email || '',
+
+      phone:
+        user.phone ||
+        metadata.phone ||
+        ''
+    });
+
+    // Fetch saved guest information from profiles table
+    const loadGuestProfile = async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('full_name, phone')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Guest profile loading failed:', error);
+        return;
+      }
+
+      if (!active || !data) return;
+
+      reset({
+        name:
+          data.full_name ||
+          metadata.full_name ||
+          metadata.name ||
+          '',
+
+        email: user.email || '',
+
+        phone:
+          data.phone ||
+          user.phone ||
+          metadata.phone ||
+          ''
+      });
+    };
+
+    loadGuestProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [user, reset]);
 
   // Change selected room
   const handleRoomChange = (value) => {
@@ -128,7 +209,9 @@ export default function Booking() {
       const returnTo =
         `/booking?room=${encodeURIComponent(activeRoomId)}` +
         `&checkIn=${encodeURIComponent(checkIn)}` +
-        `&checkOut=${encodeURIComponent(checkOut)}`;
+        `&checkOut=${encodeURIComponent(checkOut)}` +
+        `&guests=${encodeURIComponent(selectedGuests)}` +
+        `&roomCount=${encodeURIComponent(effectiveRoomCount)}`;
 
       toast.error('Please sign in to continue.');
 
@@ -612,8 +695,7 @@ export default function Booking() {
             </div>
 
             <p className="mt-5 text-[10px] leading-5 text-white/45">
-              Illustrative demo rate. Applicable GST and other charges,
-              if any, must be confirmed by the hotel before payment.
+              Applicable GST and additional charges, if any, will be shown before confirmation.
             </p>
 
           </aside>

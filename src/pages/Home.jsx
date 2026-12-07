@@ -13,72 +13,32 @@ import { Link } from 'react-router-dom';
 
 import Button from '../components/common/Button';
 import RoomCard from '../components/home/RoomCard';
+import { getTestimonials, getOffers } from '../data/rooms';
 import { getRoomList } from '../services/roomService';
 import { subscribeNewsletter } from '../services/bookingService';
 import { getAllSiteContent } from '../services/siteContentService';
 import { getSiteImages } from '../services/siteImageService';
-import { supabase } from '../services/supabase';
 
 export default function Home() {
     const [siteContent, setSiteContent] = useState({});
     const [siteImages, setSiteImages] = useState([]);
-    const [offerList, setOfferList] = useState([]);
-    const [reviewList, setReviewList] = useState([]);
-    const [homeGallery, setHomeGallery] = useState([]);
 
     useEffect(() => {
-        let isMounted = true;
-
         async function loadWebsiteData() {
             try {
-                const [
-                    content,
-                    images,
-                    offersResult,
-                    reviewsResult,
-                    galleryResult
-                ] = await Promise.all([
+                const [content, images] = await Promise.all([
                     getAllSiteContent(),
-                    getSiteImages(),
-                    supabase
-                        .from('offers')
-                        .select('*')
-                        .eq('is_active', true)
-                        .order('created_at', { ascending: false }),
-                    supabase
-                        .from('testimonials')
-                        .select('*')
-                        .eq('is_published', true)
-                        .order('created_at', { ascending: false }),
-                    supabase
-                        .from('gallery')
-                        .select('*')
-                        .eq('is_published', true)
-                        .order('sort_order', { ascending: true })
-                        .limit(4)
+                    getSiteImages()
                 ]);
 
-                if (offersResult.error) throw offersResult.error;
-                if (reviewsResult.error) throw reviewsResult.error;
-                if (galleryResult.error) throw galleryResult.error;
-
-                if (!isMounted) return;
-
-                setSiteContent(content || {});
-                setSiteImages(images || []);
-                setOfferList(offersResult.data || []);
-                setReviewList(reviewsResult.data || []);
-                setHomeGallery(galleryResult.data || []);
+                setSiteContent(content);
+                setSiteImages(images);
             } catch (error) {
                 console.error('Website content loading error:', error);
             }
         }
 
         loadWebsiteData();
-
-        return () => {
-            isMounted = false;
-        };
     }, []);
 
     const homeContent = siteContent.home || {};
@@ -94,6 +54,8 @@ export default function Home() {
         'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=90'
     );
     const roomList = getRoomList();
+    const reviewList = getTestimonials();
+    const offerList = getOffers();
 
     const formatLocalDate = (date) => {
         const year = date.getFullYear();
@@ -126,24 +88,62 @@ export default function Home() {
     return (
         <>
             {/* HERO SECTION */}
-            <section
-                className="relative flex min-h-[88vh] items-center bg-cover bg-center"
-                style={{
-                    backgroundImage: `linear-gradient(90deg,rgba(24,25,21,.78),rgba(24,25,21,.18)),url('${heroImage}')`
-                }}
-            >
-                <div className="mx-auto w-full max-w-7xl px-6 pt-32 lg:px-10">
+            <section className="relative flex min-h-[78vh] items-center overflow-hidden bg-[#292820]">
+
+                {/* Animated background image */}
+                <motion.div
+                    className="absolute inset-0"
+                    style={{
+                        backgroundImage: `url('${heroImage}')`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center'
+                    }}
+                    animate={{ scale: [1, 1.06, 1] }}
+                    transition={{
+                        duration: 24,
+                        repeat: Infinity,
+                        ease: "easeInOut"
+                    }}
+                />
+
+                {/* Dark overlay */}
+                <div className="absolute inset-0 bg-gradient-to-r from-[#181915]/85 via-[#181915]/45 to-[#181915]/15" />
+
+                {/* Hero content */}
+                <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pt-32 lg:px-10">
                     <motion.div
-                        initial={{ opacity: 0, y: 22 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.75 }}
+                        initial="hidden"
+                        animate="visible"
+                        variants={{
+                            hidden: {},
+                            visible: {
+                                transition: {
+                                    staggerChildren: 0.22,
+                                    delayChildren: 0.25
+                                }
+                            }
+                        }}
                         className="max-w-3xl text-white"
                     >
-                        <p className="eyebrow text-[#d9bb91]">
+                        <motion.p
+                            variants={{
+                                hidden: { opacity: 0, y: 20 },
+                                visible: { opacity: 1, y: 0 }
+                            }}
+                            transition={{ duration: 0.8 }}
+                            className="eyebrow text-[#d9bb91]"
+                        >
                             {homeContent.eyebrow || 'A WARM WELCOME TO THE CITY OF JOY'}
-                        </p>
+                        </motion.p>
 
-                        <h1 className="mt-6 font-display text-5xl leading-[1.08] md:text-7xl">
+                        <motion.h1
+                            variants={{
+                                hidden: { opacity: 0, y: 35 },
+                                visible: { opacity: 1, y: 0 }
+                            }}
+                            transition={{ duration: 1, ease: "easeOut" }}
+                            className="mt-6 font-display text-5xl leading-[1.08] md:text-7xl"
+                        >
                             {homeContent.heading || (
                                 <>
                                     Kolkata, with
@@ -153,14 +153,28 @@ export default function Home() {
                                     </em>
                                 </>
                             )}
-                        </h1>
+                        </motion.h1>
 
-                        <p className="mt-7 max-w-xl text-base leading-8 text-white/80">
+                        <motion.p
+                            variants={{
+                                hidden: { opacity: 0, y: 25 },
+                                visible: { opacity: 1, y: 0 }
+                            }}
+                            transition={{ duration: 0.8 }}
+                            className="mt-7 max-w-xl text-base leading-8 text-white/80"
+                        >
                             {homeContent.description ||
                                 'Come home to gracious Bengali hospitality, heritage-inspired spaces and all the comforts of a thoughtfully modern stay.'}
-                        </p>
+                        </motion.p>
 
-                        <div className="mt-9 flex flex-wrap gap-3">
+                        <motion.div
+                            variants={{
+                                hidden: { opacity: 0, y: 20 },
+                                visible: { opacity: 1, y: 0 }
+                            }}
+                            transition={{ duration: 0.8 }}
+                            className="mt-9 flex flex-wrap gap-3"
+                        >
                             <Button to="/rooms">
                                 Explore rooms <ArrowUpRight size={15} />
                             </Button>
@@ -168,18 +182,24 @@ export default function Home() {
                             <Button to="/about" variant="outline">
                                 Discover our story
                             </Button>
-                        </div>
+                        </motion.div>
                     </motion.div>
                 </div>
 
-                <div className="absolute bottom-7 right-8 hidden items-center gap-3 text-[10px] uppercase tracking-[.22em] text-white/70 md:flex">
+                {/* Scroll indicator */}
+                <motion.div
+                    animate={{ y: [0, 9, 0], opacity: [0.6, 1, 0.6] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute bottom-7 right-8 z-10 hidden items-center gap-3 text-[10px] uppercase tracking-[.22em] text-white/70 md:flex"
+                >
                     <ArrowDown size={15} />
                     Discover The Rajbari
-                </div>
+                </motion.div>
             </section>
 
+
             {/* BOOKING SEARCH */}
-            <section className="relative z-10 -mt-1 overflow-hidden rounded-lg bg-[#f6f1e9] px-5 py-7 md:-mt-10 md:mx-auto md:max-w-6xl md:px-8 md:shadow-xl">
+            <section className="relative z-10 mt-0 overflow-hidden rounded-lg bg-[#f6f1e9] px-5 py-7 md:mx-auto md:mt-0 md:max-w-6xl md:px-8 md:shadow-xl">
                 <div className="mb-5 flex items-center justify-between">
                     <p className="eyebrow text-[#8d673f]">PLAN YOUR VISIT</p>
                     <span className="text-xs text-stone-500">
@@ -213,7 +233,7 @@ export default function Home() {
 
                                 setCheckIn(selectedDate);
 
-                                if (checkOut <= selectedDate) {
+                                if (selectedDate) {
                                     setCheckOut(addDays(selectedDate, 1));
                                 }
                             }}
@@ -256,7 +276,7 @@ export default function Home() {
 
             {/* ABOUT INTRODUCTION */}
             <section className="section-wrap">
-                <div className="mx-auto grid max-w-7xl gap-12 px-6 md:grid-cols-2 md:items-center lg:px-10">
+                <div className="mx-auto grid max-w-7xl gap-8 px-6 md:grid-cols-2 md:items-center lg:px-10">
                     <div>
                         <p className="eyebrow text-[#9a7041]">
                             THE SPIRIT OF OLD CALCUTTA
@@ -285,7 +305,7 @@ export default function Home() {
 
                     <div className="relative">
                         <img
-                            className="h-[460px] w-full rounded-md object-cover"
+                            className="h-[390px] w-full rounded-md object-cover"
                             src={getImage(
                                 'home-about',
                                 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85'
@@ -306,7 +326,7 @@ export default function Home() {
             {/* ROOMS */}
             <section className="section-wrap bg-[#f6f1e9]">
                 <div className="mx-auto max-w-7xl px-6 lg:px-10">
-                    <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+                    <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
                         <div>
                             <p className="eyebrow text-[#9a7041]">
                                 REST EASY, STAY A WHILE
@@ -324,7 +344,7 @@ export default function Home() {
                         </Link>
                     </div>
 
-                    <div className="grid gap-7 md:grid-cols-3">
+                    <div className="grid gap-5 md:grid-cols-3">
                         {roomList.map((room) => (
                             <RoomCard key={room.id} room={room} />
                         ))}
@@ -370,7 +390,7 @@ export default function Home() {
 
             {/* RESTAURANT FEATURE */}
             <section
-                className="relative bg-cover bg-center py-28 text-white"
+                className="relative bg-cover bg-center py-20 text-white"
                 style={{
                     backgroundImage: `linear-gradient(rgba(24,25,21,.72),rgba(24,25,21,.68)),url('${getImage(
                         'home-restaurant',
@@ -402,7 +422,7 @@ export default function Home() {
 
             {/* OFFERS */}
             <section className="section-wrap">
-                <div className="mx-auto grid max-w-7xl gap-10 px-6 md:grid-cols-[.85fr_1.15fr] md:items-center lg:px-10">
+                <div className="mx-auto grid max-w-7xl gap-7 px-6 md:grid-cols-[.85fr_1.15fr] md:items-center lg:px-10">
                     <div>
                         <p className="eyebrow text-[#9a7041]">
                             A LITTLE SOMETHING EXTRA
@@ -436,7 +456,7 @@ export default function Home() {
                                         }`}
                                 >
                                     <p className="eyebrow opacity-70">
-                                        SPECIAL OFFER · {offer.discount_percent}% OFF
+                                        SPECIAL OFFER · {offer.discount}% OFF
                                     </p>
 
                                     <h3 className="mt-5 font-display text-2xl">
@@ -444,21 +464,49 @@ export default function Home() {
                                     </h3>
 
                                     <p className="mt-3 text-sm leading-7 opacity-75">
-                                        {offer.description || 'Contact our team for details and availability.'}
+                                        Ask our team for details and availability.
                                     </p>
                                 </article>
                             ))
                         ) : (
-                            <div className="rounded-lg border border-[#e8dfd2] bg-[#fffdfa] p-7 text-sm leading-7 text-stone-500 sm:col-span-2">
-                                There are no active offers at the moment. Please contact our team for current rates and availability.
-                            </div>
+                            <>
+                                <article className="overflow-hidden rounded-lg bg-[#6f302b] p-7 text-white">
+                                    <p className="eyebrow text-[#e7cba9]">
+                                        EARLY PLANS
+                                    </p>
+
+                                    <h3 className="mt-5 font-display text-2xl">
+                                        Plan Ahead
+                                    </h3>
+
+                                    <p className="mt-3 text-sm leading-7 text-white/75">
+                                        A thoughtful rate for guests who like to
+                                        plan their Kolkata visit in advance.
+                                    </p>
+                                </article>
+
+                                <article className="overflow-hidden rounded-lg bg-[#f6f1e9] p-7">
+                                    <p className="eyebrow text-[#9a7041]">
+                                        LONGER STAYS
+                                    </p>
+
+                                    <h3 className="mt-5 font-display text-2xl">
+                                        Stay a Little More
+                                    </h3>
+
+                                    <p className="mt-3 text-sm leading-7 text-stone-600">
+                                        Settle in and enjoy more time to explore
+                                        the city at your own pace.
+                                    </p>
+                                </article>
+                            </>
                         )}
                     </div>
                 </div>
             </section>
 
             {/* GALLERY PREVIEW */}
-            <section className="bg-[#f6f1e9] py-16">
+            <section className="bg-[#f6f1e9] py-12">
                 <div className="mx-auto max-w-7xl px-6 lg:px-10">
                     <div className="mb-8 flex items-end justify-between gap-4">
                         <div>
@@ -479,15 +527,33 @@ export default function Home() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                        {homeGallery.map((item) => (
-                            <img
-                                key={item.id}
-                                className="h-44 w-full rounded-md object-cover md:h-56"
-                                src={item.image_url}
-                                alt={item.alt_text || item.title || 'The Rajbari gallery'}
-                                loading="lazy"
-                            />
-                        ))}
+                        <img
+                            className="h-44 w-full rounded-md object-cover md:h-56"
+                            src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=80"
+                            alt="Hotel lounge"
+                            loading="lazy"
+                        />
+
+                        <img
+                            className="h-44 w-full rounded-md object-cover md:h-56"
+                            src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=700&q=80"
+                            alt="Guest room"
+                            loading="lazy"
+                        />
+
+                        <img
+                            className="h-44 w-full rounded-md object-cover md:h-56"
+                            src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=700&q=80"
+                            alt="Restaurant"
+                            loading="lazy"
+                        />
+
+                        <img
+                            className="h-44 w-full rounded-md object-cover md:h-56"
+                            src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=700&q=80"
+                            alt="Hotel interior"
+                            loading="lazy"
+                        />
                     </div>
                 </div>
             </section>
@@ -503,41 +569,33 @@ export default function Home() {
                         A stay worth <em>remembering.</em>
                     </h2>
 
-                    <div className="mt-12 grid gap-6 md:grid-cols-3">
-                        {reviewList.length ? (
-                            reviewList.slice(0, 3).map((review) => (
-                                <blockquote
-                                    key={review.id}
-                                    className="overflow-hidden rounded-lg border border-[#e8dfd2] bg-[#fffdfa] p-7 text-left"
-                                >
-                                    <p className="text-[#a47a49]">
-                                        {'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 5)))}
-                                    </p>
+                    <div className="mt-8 grid gap-6 md:grid-cols-3">
+                        {reviewList.map((review) => (
+                            <blockquote
+                                key={review.name}
+                                className="overflow-hidden rounded-lg border border-[#e8dfd2] bg-[#fffdfa] p-7 text-left"
+                            >
+                                <p className="text-[#a47a49]">★★★★★</p>
 
-                                    <p className="mt-5 font-display text-lg leading-8">
-                                        “{review.quote}”
-                                    </p>
+                                <p className="mt-5 font-display text-lg leading-8">
+                                    “{review.quote}”
+                                </p>
 
-                                    <p className="mt-6 text-xs font-bold uppercase tracking-widest">
-                                        {review.name}
-                                    </p>
+                                <p className="mt-6 text-xs font-bold uppercase tracking-widest">
+                                    {review.name}
+                                </p>
 
-                                    <p className="mt-1 text-xs text-stone-500">
-                                        {review.location || ''}
-                                    </p>
-                                </blockquote>
-                            ))
-                        ) : (
-                            <p className="text-sm text-stone-500 md:col-span-3">
-                                Guest reviews will appear here once they are published by the administrator.
-                            </p>
-                        )}
+                                <p className="mt-1 text-xs text-stone-500">
+                                    {review.place}
+                                </p>
+                            </blockquote>
+                        ))}
                     </div>
                 </div>
             </section>
 
             {/* NEWSLETTER */}
-            <section className="bg-[#292820] px-6 py-20 text-white">
+            <section className="bg-[#292820] px-6 py-14 text-white">
                 <div className="mx-auto flex max-w-6xl flex-col justify-between gap-8 md:flex-row md:items-center">
                     <div>
                         <p className="eyebrow text-[#d9bb91]">
@@ -561,13 +619,9 @@ export default function Home() {
                             const email = new FormData(form).get('email');
 
                             try {
-                                const result = await subscribeNewsletter(email);
+                                await subscribeNewsletter(email);
 
-                                toast.success(
-                                    result.demo
-                                        ? 'You are subscribed in demo mode.'
-                                        : 'Thank you for subscribing.'
-                                );
+                                toast.success('Thank you for subscribing.');
 
                                 form.reset();
                             } catch (error) {

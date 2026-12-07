@@ -27,8 +27,11 @@ export function datesOverlap(aStart, aEnd, bStart, bEnd) {
 export async function createBooking(input) {
     requireSupabase();
 
-    if (!input.checkIn || !input.checkOut ||
-        input.checkOut <= input.checkIn) {
+    if (
+        !input.checkIn ||
+        !input.checkOut ||
+        input.checkOut <= input.checkIn
+    ) {
         throw new Error('Check-out must be after check-in.');
     }
 
@@ -72,8 +75,7 @@ export async function createBooking(input) {
 
     return {
         ...data,
-        roomName: room.name,
-        demo: false
+        roomName: room.name
     };
 }
 
@@ -87,8 +89,6 @@ export async function getBookings() {
 
     if (error) throw error;
 
-    // Supabase RLS limits customers to their own bookings.
-    // Admins can see all bookings through the admin policy.
     return data || [];
 }
 
@@ -157,8 +157,6 @@ export async function submitContactMessage(input) {
         });
 
     if (error) throw error;
-
-    return { demo: false };
 }
 
 export async function subscribeNewsletter(email) {
@@ -177,6 +175,4 @@ export async function subscribeNewsletter(email) {
     if (error && error.code !== '23505') {
         throw error;
     }
-
-    return { demo: false };
 }
