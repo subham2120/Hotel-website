@@ -1,4 +1,4 @@
-
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
     ArrowUpRight,
@@ -13,19 +13,108 @@ import { Link } from 'react-router-dom';
 
 import Button from '../components/common/Button';
 import RoomCard from '../components/home/RoomCard';
-import { getTestimonials, getOffers } from '../data/rooms';
 import { getRoomList } from '../services/roomService';
 import { subscribeNewsletter } from '../services/bookingService';
-
-const heroImage =
-    'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=90';
+import { getAllSiteContent } from '../services/siteContentService';
+import { getSiteImages } from '../services/siteImageService';
+import { supabase } from '../services/supabase';
 
 export default function Home() {
-    const roomList = getRoomList();
-    const reviewList = getTestimonials();
-    const offerList = getOffers();
+    const [siteContent, setSiteContent] = useState({});
+    const [siteImages, setSiteImages] = useState([]);
+    const [offerList, setOfferList] = useState([]);
+    const [reviewList, setReviewList] = useState([]);
+    const [homeGallery, setHomeGallery] = useState([]);
 
-    const today = new Date().toISOString().slice(0, 10);
+    useEffect(() => {
+        let isMounted = true;
+
+        async function loadWebsiteData() {
+            try {
+                const [
+                    content,
+                    images,
+                    offersResult,
+                    reviewsResult,
+                    galleryResult
+                ] = await Promise.all([
+                    getAllSiteContent(),
+                    getSiteImages(),
+                    supabase
+                        .from('offers')
+                        .select('*')
+                        .eq('is_active', true)
+                        .order('created_at', { ascending: false }),
+                    supabase
+                        .from('testimonials')
+                        .select('*')
+                        .eq('is_published', true)
+                        .order('created_at', { ascending: false }),
+                    supabase
+                        .from('gallery')
+                        .select('*')
+                        .eq('is_published', true)
+                        .order('sort_order', { ascending: true })
+                        .limit(4)
+                ]);
+
+                if (offersResult.error) throw offersResult.error;
+                if (reviewsResult.error) throw reviewsResult.error;
+                if (galleryResult.error) throw galleryResult.error;
+
+                if (!isMounted) return;
+
+                setSiteContent(content || {});
+                setSiteImages(images || []);
+                setOfferList(offersResult.data || []);
+                setReviewList(reviewsResult.data || []);
+                setHomeGallery(galleryResult.data || []);
+            } catch (error) {
+                console.error('Website content loading error:', error);
+            }
+        }
+
+        loadWebsiteData();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const homeContent = siteContent.home || {};
+    const aboutContent = siteContent.about || {};
+
+    const getImage = (key, fallback) => {
+        return siteImages.find(image => image.image_key === key)?.image_url || fallback;
+    };
+
+    // Keep this inside Home because getImage uses component state.
+    const heroImage = getImage(
+        'home-hero',
+        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=90'
+    );
+    const roomList = getRoomList();
+
+    const formatLocalDate = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+
+        return `${year}-${month}-${day}`;
+    };
+
+    const addDays = (dateString, days) => {
+        const [year, month, day] = dateString.split('-').map(Number);
+        const date = new Date(year, month - 1, day);
+        date.setDate(date.getDate() + days);
+
+        return formatLocalDate(date);
+    };
+
+    const today = formatLocalDate(new Date());
+
+    const [checkIn, setCheckIn] = useState(today);
+    const [checkOut, setCheckOut] = useState(addDays(today, 1));
 
     const comforts = [
         [Waves, 'Wellness', 'A calm space to slow down and recharge.'],
@@ -51,20 +140,24 @@ export default function Home() {
                         className="max-w-3xl text-white"
                     >
                         <p className="eyebrow text-[#d9bb91]">
-                            A WARM WELCOME TO THE CITY OF JOY
+                            {homeContent.eyebrow || 'A WARM WELCOME TO THE CITY OF JOY'}
                         </p>
 
                         <h1 className="mt-6 font-display text-5xl leading-[1.08] md:text-7xl">
-                            Kolkata, with
-                            <br />
-                            <em className="font-normal text-[#e2c49b]">
-                                a little more heart.
-                            </em>
+                            {homeContent.heading || (
+                                <>
+                                    Kolkata, with
+                                    <br />
+                                    <em className="font-normal text-[#e2c49b]">
+                                        a little more heart.
+                                    </em>
+                                </>
+                            )}
                         </h1>
 
                         <p className="mt-7 max-w-xl text-base leading-8 text-white/80">
-                            Come home to gracious Bengali hospitality, heritage-inspired
-                            spaces and all the comforts of a thoughtfully modern stay.
+                            {homeContent.description ||
+                                'Come home to gracious Bengali hospitality, heritage-inspired spaces and all the comforts of a thoughtfully modern stay.'}
                         </p>
 
                         <div className="mt-9 flex flex-wrap gap-3">
@@ -97,9 +190,13 @@ export default function Home() {
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
-                        const f = new FormData(e.currentTarget);
 
-                        location.href = `/rooms?checkIn=${f.get('checkIn')}&checkOut=${f.get('checkOut')}&guests=${f.get('guests')}`;
+                        if (checkOut <= checkIn) {
+                            toast.error('Check-out must be after check-in.');
+                            return;
+                        }
+
+                        location.href = `/rooms?checkIn=${checkIn}&checkOut=${checkOut}&guests=${e.currentTarget.guests.value}`;
                     }}
                     className="grid gap-4 md:grid-cols-4 md:items-end"
                 >
@@ -110,6 +207,16 @@ export default function Home() {
                             type="date"
                             required
                             min={today}
+                            value={checkIn}
+                            onChange={(e) => {
+                                const selectedDate = e.target.value;
+
+                                setCheckIn(selectedDate);
+
+                                if (checkOut <= selectedDate) {
+                                    setCheckOut(addDays(selectedDate, 1));
+                                }
+                            }}
                             className="field-input"
                         />
                     </label>
@@ -120,7 +227,9 @@ export default function Home() {
                             name="checkOut"
                             type="date"
                             required
-                            min={today}
+                            min={addDays(checkIn, 1)}
+                            value={checkOut}
+                            onChange={(e) => setCheckOut(e.target.value)}
                             className="field-input"
                         />
                     </label>
@@ -160,10 +269,8 @@ export default function Home() {
                         </h2>
 
                         <p className="mt-6 max-w-lg text-[15px] leading-8 text-stone-600">
-                            The Rajbari brings together the character of Bengal and the
-                            ease of contemporary hospitality. Think sunlit verandahs,
-                            tactile natural materials, attentive service and the
-                            unhurried pleasure of feeling at home.
+                            {aboutContent.description ||
+                                'The Rajbari brings together the character of Bengal and the ease of contemporary hospitality. Think sunlit verandahs, tactile natural materials, attentive service and the unhurried pleasure of feeling at home.'}
                         </p>
 
                         <p className="mt-4 max-w-lg text-[15px] leading-8 text-stone-600">
@@ -179,7 +286,10 @@ export default function Home() {
                     <div className="relative">
                         <img
                             className="h-[460px] w-full rounded-md object-cover"
-                            src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85"
+                            src={getImage(
+                                'home-about',
+                                'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85'
+                            )}
                             alt="Warm heritage-inspired hotel sitting room"
                         />
 
@@ -262,8 +372,10 @@ export default function Home() {
             <section
                 className="relative bg-cover bg-center py-28 text-white"
                 style={{
-                    backgroundImage:
-                        "linear-gradient(rgba(24,25,21,.72),rgba(24,25,21,.68)),url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=2000&q=85')"
+                    backgroundImage: `linear-gradient(rgba(24,25,21,.72),rgba(24,25,21,.68)),url('${getImage(
+                        'home-restaurant',
+                        'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=2000&q=85'
+                    )}')`
                 }}
             >
                 <div className="mx-auto max-w-4xl px-6 text-center">
@@ -318,14 +430,13 @@ export default function Home() {
                             offerList.slice(0, 2).map((offer, index) => (
                                 <article
                                     key={offer.id}
-                                    className={`overflow-hidden rounded-lg p-7 ${
-                                        index === 0
-                                            ? 'bg-[#6f302b] text-white'
-                                            : 'bg-[#f6f1e9] text-[#292820]'
-                                    }`}
+                                    className={`overflow-hidden rounded-lg p-7 ${index === 0
+                                        ? 'bg-[#6f302b] text-white'
+                                        : 'bg-[#f6f1e9] text-[#292820]'
+                                        }`}
                                 >
                                     <p className="eyebrow opacity-70">
-                                        SPECIAL OFFER · {offer.discount}% OFF
+                                        SPECIAL OFFER · {offer.discount_percent}% OFF
                                     </p>
 
                                     <h3 className="mt-5 font-display text-2xl">
@@ -333,42 +444,14 @@ export default function Home() {
                                     </h3>
 
                                     <p className="mt-3 text-sm leading-7 opacity-75">
-                                        Ask our team for details and availability.
+                                        {offer.description || 'Contact our team for details and availability.'}
                                     </p>
                                 </article>
                             ))
                         ) : (
-                            <>
-                                <article className="overflow-hidden rounded-lg bg-[#6f302b] p-7 text-white">
-                                    <p className="eyebrow text-[#e7cba9]">
-                                        EARLY PLANS
-                                    </p>
-
-                                    <h3 className="mt-5 font-display text-2xl">
-                                        Plan Ahead
-                                    </h3>
-
-                                    <p className="mt-3 text-sm leading-7 text-white/75">
-                                        A thoughtful rate for guests who like to
-                                        plan their Kolkata visit in advance.
-                                    </p>
-                                </article>
-
-                                <article className="overflow-hidden rounded-lg bg-[#f6f1e9] p-7">
-                                    <p className="eyebrow text-[#9a7041]">
-                                        LONGER STAYS
-                                    </p>
-
-                                    <h3 className="mt-5 font-display text-2xl">
-                                        Stay a Little More
-                                    </h3>
-
-                                    <p className="mt-3 text-sm leading-7 text-stone-600">
-                                        Settle in and enjoy more time to explore
-                                        the city at your own pace.
-                                    </p>
-                                </article>
-                            </>
+                            <div className="rounded-lg border border-[#e8dfd2] bg-[#fffdfa] p-7 text-sm leading-7 text-stone-500 sm:col-span-2">
+                                There are no active offers at the moment. Please contact our team for current rates and availability.
+                            </div>
                         )}
                     </div>
                 </div>
@@ -396,33 +479,15 @@ export default function Home() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                        <img
-                            className="h-44 w-full rounded-md object-cover md:h-56"
-                            src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=80"
-                            alt="Hotel lounge"
-                            loading="lazy"
-                        />
-
-                        <img
-                            className="h-44 w-full rounded-md object-cover md:h-56"
-                            src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=700&q=80"
-                            alt="Guest room"
-                            loading="lazy"
-                        />
-
-                        <img
-                            className="h-44 w-full rounded-md object-cover md:h-56"
-                            src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=700&q=80"
-                            alt="Restaurant"
-                            loading="lazy"
-                        />
-
-                        <img
-                            className="h-44 w-full rounded-md object-cover md:h-56"
-                            src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=700&q=80"
-                            alt="Hotel interior"
-                            loading="lazy"
-                        />
+                        {homeGallery.map((item) => (
+                            <img
+                                key={item.id}
+                                className="h-44 w-full rounded-md object-cover md:h-56"
+                                src={item.image_url}
+                                alt={item.alt_text || item.title || 'The Rajbari gallery'}
+                                loading="lazy"
+                            />
+                        ))}
                     </div>
                 </div>
             </section>
@@ -439,26 +504,34 @@ export default function Home() {
                     </h2>
 
                     <div className="mt-12 grid gap-6 md:grid-cols-3">
-                        {reviewList.map((review) => (
-                            <blockquote
-                                key={review.name}
-                                className="overflow-hidden rounded-lg border border-[#e8dfd2] bg-[#fffdfa] p-7 text-left"
-                            >
-                                <p className="text-[#a47a49]">★★★★★</p>
+                        {reviewList.length ? (
+                            reviewList.slice(0, 3).map((review) => (
+                                <blockquote
+                                    key={review.id}
+                                    className="overflow-hidden rounded-lg border border-[#e8dfd2] bg-[#fffdfa] p-7 text-left"
+                                >
+                                    <p className="text-[#a47a49]">
+                                        {'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 5)))}
+                                    </p>
 
-                                <p className="mt-5 font-display text-lg leading-8">
-                                    “{review.quote}”
-                                </p>
+                                    <p className="mt-5 font-display text-lg leading-8">
+                                        “{review.quote}”
+                                    </p>
 
-                                <p className="mt-6 text-xs font-bold uppercase tracking-widest">
-                                    {review.name}
-                                </p>
+                                    <p className="mt-6 text-xs font-bold uppercase tracking-widest">
+                                        {review.name}
+                                    </p>
 
-                                <p className="mt-1 text-xs text-stone-500">
-                                    {review.place}
-                                </p>
-                            </blockquote>
-                        ))}
+                                    <p className="mt-1 text-xs text-stone-500">
+                                        {review.location || ''}
+                                    </p>
+                                </blockquote>
+                            ))
+                        ) : (
+                            <p className="text-sm text-stone-500 md:col-span-3">
+                                Guest reviews will appear here once they are published by the administrator.
+                            </p>
+                        )}
                     </div>
                 </div>
             </section>
