@@ -318,7 +318,7 @@ export default function Booking() {
         name: data.name
       });
 
-      toast.success('Reservation request received');
+      toast.success('Booking confirmed successfully');
     } catch (error) {
       console.error('Booking error:', error);
       toast.error(error.message || 'Could not complete booking.');
@@ -372,7 +372,7 @@ export default function Booking() {
                 </div>
 
                 <p className="eyebrow mt-6 text-gold">
-                  RESERVATION REQUEST RECEIVED
+                  BOOKING CONFIRMED
                 </p>
 
                 <h2 className="mt-2 font-display text-3xl text-[#292820]">

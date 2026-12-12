@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured, supabase } from '../services/supabase';
@@ -10,7 +12,7 @@ function AuthShell({ title, children }) {
     <>
       <PageHero title={title} subtitle="Welcome to The Rajbari Kolkata." />
       <section className="section-wrap bg-cream">
-        <div className="mx-auto max-w-lg bg-white p-8 md:p-10">
+        <div className="mx-auto max-w-lg rounded-xl border border-[#e5dccb] bg-white p-7 sm:p-8 md:p-10">
           {children}
         </div>
       </section>
@@ -18,148 +20,150 @@ function AuthShell({ title, children }) {
   );
 }
 
-
 export function Login() {
-    const { login } = useAuth();
-    const nav = useNavigate();
-    const [params] = useSearchParams();
+  const { login } = useAuth();
+  const nav = useNavigate();
+  const [params] = useSearchParams();
+  const [showPassword, setShowPassword] = useState(false);
 
-    const { register, handleSubmit, formState: { errors } } = useForm();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting }
+  } = useForm();
 
-    const submit = async (data) => {
-        try {
-            const result = await login(data.email, data.password);
+  const submit = async (data) => {
+    try {
+      const result = await login(data.email, data.password);
 
-            toast.success('Welcome back');
+      toast.success('Welcome back');
 
-            if (result.role === 'admin') {
-                nav('/admin', { replace: true });
-                return;
-            }
+      if (result.role === 'admin') {
+        nav('/admin', { replace: true });
+        return;
+      }
 
-            const redirect = params.get('redirect');
-            const safeRedirect =
-                redirect?.startsWith('/') && !redirect.startsWith('//')
-                    ? redirect
-                    : '/dashboard';
+      const redirect = params.get('redirect');
+      const safeRedirect =
+        redirect?.startsWith('/') && !redirect.startsWith('//')
+          ? redirect
+          : '/dashboard';
 
-            nav(safeRedirect, { replace: true });
+      nav(safeRedirect, { replace: true });
+    } catch (error) {
+      toast.error(error.message || 'Unable to sign in.');
+    }
+  };
 
-        } catch (error) {
-            toast.error(error.message || 'Unable to sign in.');
-        }
-    };
+  return (
+    <AuthShell title="Welcome back">
+      <p className="eyebrow text-gold">YOUR ACCOUNT</p>
 
-    return (
-        <AuthShell title="Welcome back">
-            <p className="eyebrow text-gold">YOUR ACCOUNT</p>
+      <h2 className="mt-3 font-display text-3xl">Sign in</h2>
 
-            <h2 className="mt-3 font-display text-3xl">
-                Sign in
-            </h2>
+      <form onSubmit={handleSubmit(submit)} className="mt-7 space-y-5">
+        <label className="field-label">
+          Email
+          <input
+            type="email"
+            autoComplete="email"
+            className="field-input"
+            {...register('email', {
+              required: 'Email is required'
+            })}
+          />
+          {errors.email && (
+            <span className="error-text">{errors.email.message}</span>
+          )}
+        </label>
 
-            <form
-                onSubmit={handleSubmit(submit)}
-                className="mt-7 space-y-5"
+        <label className="field-label">
+          Password
+          <div className="relative">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              className="field-input pr-11"
+              {...register('password', {
+                required: 'Password is required'
+              })}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute inset-y-0 right-0 flex items-center px-3.5 text-stone-400 transition hover:text-[#292820]"
             >
-                <label className="field-label">
-                    Email
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+          {errors.password && (
+            <span className="error-text">{errors.password.message}</span>
+          )}
+        </label>
 
-                    <input
-                        type="email"
-                        autoComplete="email"
-                        className="field-input"
-                        {...register('email', {
-                            required: 'Email is required'
-                        })}
-                    />
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="
+            w-full rounded-[5px]
+            bg-ink py-4
+            text-xs font-bold uppercase
+            tracking-widest text-white
+            transition hover:bg-[#a17b4f]
+            disabled:opacity-50
+          "
+        >
+          {isSubmitting ? 'Signing in...' : 'Sign in'}
+        </button>
+      </form>
 
-                    {errors.email && (
-                        <span className="error-text">
-                            {errors.email.message}
-                        </span>
-                    )}
-                </label>
+      {isSupabaseConfigured && (
+        <button
+          type="button"
+          onClick={async () => {
+            const email = prompt('Enter your account email');
 
-                <label className="field-label">
-                    Password
+            if (!email) return;
 
-                    <input
-                        type="password"
-                        autoComplete="current-password"
-                        className="field-input"
-                        {...register('password', {
-                            required: 'Password is required'
-                        })}
-                    />
+            const { error } = await supabase.auth.resetPasswordForEmail(
+              email.trim(),
+              {
+                redirectTo: `${window.location.origin}/login`
+              }
+            );
 
-                    {errors.password && (
-                        <span className="error-text">
-                            {errors.password.message}
-                        </span>
-                    )}
-                </label>
+            if (error) {
+              toast.error(error.message);
+            } else {
+              toast.success('Password reset email sent');
+            }
+          }}
+          className="mt-5 text-xs text-gold hover:underline"
+        >
+          Forgot password?
+        </button>
+      )}
 
-                <button
-                    type="submit"
-                    className="
-                        w-full rounded-[5px]
-                        bg-ink py-4
-                        text-xs font-bold uppercase
-                        tracking-widest text-white
-                        transition hover:bg-[#a17b4f]
-                    "
-                >
-                    Sign in
-                </button>
-            </form>
-
-            {isSupabaseConfigured && (
-                <button
-                    type="button"
-                    onClick={async () => {
-                        const email = prompt('Enter your account email');
-
-                        if (!email) return;
-
-                        const { error } =
-                            await supabase.auth.resetPasswordForEmail(
-                                email.trim(),
-                                {
-                                    redirectTo: `${window.location.origin}/login`
-                                }
-                            );
-
-                        if (error) {
-                            toast.error(error.message);
-                        } else {
-                            toast.success('Password reset email sent');
-                        }
-                    }}
-                    className="mt-5 text-xs text-gold"
-                >
-                    Forgot password?
-                </button>
-            )}
-
-            <p className="mt-7 text-sm text-neutral-500">
-                New here?{' '}
-                <Link to="/register" className="text-gold">
-                    Create an account
-                </Link>
-            </p>
-        </AuthShell>
-    );
+      <p className="mt-7 text-sm text-neutral-500">
+        New here?{' '}
+        <Link to="/register" className="text-gold hover:underline">
+          Create an account
+        </Link>
+      </p>
+    </AuthShell>
+  );
 }
-
 
 export function Register() {
   const { register: signup } = useAuth();
   const nav = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting }
   } = useForm();
 
   const submit = async (d) => {
@@ -180,6 +184,7 @@ export function Register() {
         <label className="field-label">
           Full name
           <input
+            autoComplete="name"
             className="field-input"
             {...register('name', { required: 'Name is required' })}
           />
@@ -187,10 +192,12 @@ export function Register() {
             <span className="error-text">{errors.name.message}</span>
           )}
         </label>
+
         <label className="field-label">
           Email
           <input
             type="email"
+            autoComplete="email"
             className="field-input"
             {...register('email', { required: 'Email is required' })}
           />
@@ -198,27 +205,44 @@ export function Register() {
             <span className="error-text">{errors.email.message}</span>
           )}
         </label>
+
         <label className="field-label">
           Password
-          <input
-            type="password"
-            className="field-input"
-            {...register('password', {
-              required: 'Password is required',
-              minLength: { value: 8, message: 'Use at least 8 characters' },
-            })}
-          />
+          <div className="relative">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              className="field-input pr-11"
+              {...register('password', {
+                required: 'Password is required',
+                minLength: { value: 8, message: 'Use at least 8 characters' }
+              })}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute inset-y-0 right-0 flex items-center px-3.5 text-stone-400 transition hover:text-[#292820]"
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
           {errors.password && (
             <span className="error-text">{errors.password.message}</span>
           )}
         </label>
-        <button className="w-full bg-ink py-4 text-xs font-bold uppercase tracking-widest text-white">
-          Create account
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full rounded-[5px] bg-ink py-4 text-xs font-bold uppercase tracking-widest text-white transition hover:bg-[#a17b4f] disabled:opacity-50"
+        >
+          {isSubmitting ? 'Creating account...' : 'Create account'}
         </button>
       </form>
       <p className="mt-7 text-sm text-neutral-500">
         Already registered?{' '}
-        <Link to="/login" className="text-gold">
+        <Link to="/login" className="text-gold hover:underline">
           Sign in
         </Link>
       </p>
