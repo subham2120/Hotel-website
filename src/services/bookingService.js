@@ -176,3 +176,73 @@ export async function subscribeNewsletter(email) {
         throw error;
     }
 }
+
+
+export async function getLiveRoomAvailability(checkIn, checkOut) {
+    requireSupabase();
+
+    if (!checkIn || !checkOut || checkOut <= checkIn) {
+        return [];
+    }
+
+    const { data, error } = await supabase.rpc(
+        'get_room_availability',
+        {
+            p_check_in: checkIn,
+            p_check_out: checkOut
+        }
+    );
+
+    if (error) throw error;
+
+    return data || [];
+}
+
+export async function getRoomAvailabilityBySlug(
+    slug,
+    checkIn,
+    checkOut
+) {
+    requireSupabase();
+
+    if (!slug || !checkIn || !checkOut || checkOut <= checkIn) {
+        return null;
+    }
+
+    const { data, error } = await supabase.rpc(
+        'get_room_availability',
+        {
+            p_check_in: checkIn,
+            p_check_out: checkOut
+        }
+    );
+
+    if (error) throw error;
+
+    return (data || []).find(room => room.slug === slug) || null;
+}
+
+export async function getAdminRoomInventory(checkIn, checkOut) {
+    requireSupabase();
+
+    const [availability, bookingsResult] = await Promise.all([
+        supabase.rpc('get_room_availability', {
+            p_check_in: checkIn,
+            p_check_out: checkOut
+        }),
+        supabase
+            .from('bookings')
+            .select('id, room_id, check_in, check_out, rooms_count, guests, guest_name, guest_email, guest_phone, total_price, status, created_at, rooms(name)')
+            .order('created_at', { ascending: false })
+    ]);
+
+    if (availability.error) throw availability.error;
+    if (bookingsResult.error) throw bookingsResult.error;
+
+    return {
+        inventory: availability.data || [],
+        bookings: bookingsResult.data || []
+    };
+}
+
+
