@@ -105,23 +105,39 @@ export function AuthProvider({ children }) {
         };
     };
 
-    const register = async (email, password, name) => {
-        if (!isSupabaseConfigured) {
-            throw new Error('Registration is currently unavailable.');
-        }
+    const register = async (email, password, name, redirect = '') => {
+    if (!isSupabaseConfigured) {
+        throw new Error('Registration is currently unavailable.');
+    }
 
-        const { error } = await supabase.auth.signUp({
-            email: email.trim(),
-            password,
-            options: {
-                data: {
-                    full_name: name.trim()
-                }
+    const safeRedirect = redirect.startsWith('/booking')
+        ? redirect
+        : '';
+
+    const callbackUrl = new URL(
+        '/login',
+        window.location.origin
+    );
+
+    callbackUrl.searchParams.set('verified', '1');
+
+    if (safeRedirect) {
+        callbackUrl.searchParams.set('redirect', safeRedirect);
+    }
+
+    const { error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+            emailRedirectTo: callbackUrl.toString(),
+            data: {
+                full_name: name.trim()
             }
-        });
+        }
+    });
 
-        if (error) throw error;
-    };
+    if (error) throw error;
+};
 
     const logout = async () => {
         if (isSupabaseConfigured) {

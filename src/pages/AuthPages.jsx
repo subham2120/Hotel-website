@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured, supabase } from '../services/supabase';
@@ -26,6 +26,8 @@ export function Login() {
   const [params] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
 
+  const isVerified = params.get('verified') === '1';
+
   const {
     register,
     handleSubmit,
@@ -44,10 +46,11 @@ export function Login() {
       }
 
       const redirect = params.get('redirect');
+
       const safeRedirect =
-        redirect?.startsWith('/') && !redirect.startsWith('//')
+        redirect?.startsWith('/booking')
           ? redirect
-          : '/dashboard';
+          : '/';
 
       nav(safeRedirect, { replace: true });
     } catch (error) {
@@ -60,6 +63,13 @@ export function Login() {
       <p className="eyebrow text-gold">YOUR ACCOUNT</p>
 
       <h2 className="mt-3 font-display text-3xl">Sign in</h2>
+
+      {isVerified && (
+        <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800">
+          <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+          <span>Email verified successfully! Please sign in to continue.</span>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit(submit)} className="mt-7 space-y-5">
         <label className="field-label">
@@ -147,7 +157,14 @@ export function Login() {
 
       <p className="mt-7 text-sm text-neutral-500">
         New here?{' '}
-        <Link to="/register" className="text-gold hover:underline">
+        <Link
+          to={
+            params.get('redirect')
+              ? `/register?redirect=${encodeURIComponent(params.get('redirect'))}`
+              : '/register'
+          }
+          className="text-gold"
+        >
           Create an account
         </Link>
       </p>
@@ -158,7 +175,14 @@ export function Login() {
 export function Register() {
   const { register: signup } = useAuth();
   const nav = useNavigate();
+  const [params] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
+
+  const redirect = params.get('redirect');
+
+  const safeRedirect = redirect?.startsWith('/booking')
+    ? redirect
+    : '';
 
   const {
     register,
@@ -169,10 +193,15 @@ export function Register() {
   const submit = async (d) => {
     try {
       await signup(d.email, d.password, d.name);
-      toast.success('Account request submitted. Check your email to verify.');
-      nav('/login');
+      toast.success('Account created successfully.');
+      nav(
+        safeRedirect
+          ? `/login?redirect=${encodeURIComponent(safeRedirect)}`
+          : '/login',
+        { replace: true }
+      );
     } catch (e) {
-      toast.error(e.message);
+      toast.error(e.message || 'Registration failed.');
     }
   };
 
@@ -242,7 +271,14 @@ export function Register() {
       </form>
       <p className="mt-7 text-sm text-neutral-500">
         Already registered?{' '}
-        <Link to="/login" className="text-gold hover:underline">
+        <Link
+          to={
+            safeRedirect
+              ? `/login?redirect=${encodeURIComponent(safeRedirect)}`
+              : '/login'
+          }
+          className="text-gold"
+        >
           Sign in
         </Link>
       </p>

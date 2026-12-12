@@ -702,7 +702,7 @@ export default function Booking() {
                       </label>
 
                       <label className="field-label sm:col-span-2">
-                        Indian mobile number *
+                        Phone Number *
                         <input
                           className="field-input mt-1.5 w-full rounded-lg border border-[#dfd4c0] bg-white px-3.5 py-3 text-sm focus:border-[#a17b4f] focus:outline-none"
                           type="tel"
